@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bibliotheca – Personal Book Library</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- App Stylesheet -->
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<!-- ============================================================
+     APP SHELL
+============================================================ -->
+<div class="app-shell">
+
+  <!-- ========================================================
+       SIDEBAR — Navigation
+  ======================================================== -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon">📚</div>
+      <div>
+        <div class="brand-name">Bibliotheca</div>
+        <div class="brand-sub">Personal Library</div>
+      </div>
+    </div>
+
+    <span class="nav-label">Navigation</span>
+
+    <button class="nav-btn active" data-section="dashboard" onclick="navigate('dashboard', this)">
+      <span class="nav-icon">🏠</span> Dashboard
+    </button>
+    <button class="nav-btn" data-section="library" onclick="navigate('library', this)">
+      <span class="nav-icon">📖</span> My Library
+    </button>
+    <button class="nav-btn" data-section="add-book" onclick="navigate('add-book', this)">
+      <span class="nav-icon">➕</span> Add Book
+    </button>
+    <button class="nav-btn" data-section="categories" onclick="navigate('categories', this)">
+      <span class="nav-icon">🗂</span> Categories
+    </button>
+    <button class="nav-btn" data-section="history" onclick="navigate('history', this)">
+      <span class="nav-icon">📋</span> Borrow History
+    </button>
+
+    <div class="sidebar-spacer"></div>
+
+    <button class="theme-toggle" onclick="toggleTheme()" id="themeBtn">
+      🌙 Dark Mode
+    </button>
+  </aside>
+
+  <!-- ========================================================
+       MAIN CONTENT
+  ======================================================== -->
+  <main class="main">
+
+    <!-- ======================================================
+         SECTION: DASHBOARD
+    ====================================================== -->
+    <div id="section-dashboard" class="section active">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Dashboard</h1>
+          <p class="page-subtitle">Your library at a glance</p>
+        </div>
+        <div class="header-actions">
+          <button class="btn btn-primary" onclick="navigate('add-book')">
+            ＋ Add Book
+          </button>
+        </div>
+      </div>
+
+      <div class="content">
+        <!-- Stats grid — rendered by JS -->
+        <div class="stats-grid" id="statsGrid"></div>
+
+        <!-- Recently added books -->
+        <div class="section-heading">
+          <h2>Recently Added</h2>
+          <button class="btn btn-ghost btn-sm" onclick="navigate('library')">View All →</button>
+        </div>
+        <div class="books-grid" id="recentBooksGrid"></div>
+
+        <div class="divider"></div>
+
+        <!-- Recent borrowing activity -->
+        <div class="section-heading">
+          <h2>Recent Borrowing Activity</h2>
+          <button class="btn btn-ghost btn-sm" onclick="navigate('history')">See History →</button>
+        </div>
+        <div id="dashRecentHistory"></div>
+      </div>
+    </div>
+
+    <!-- ======================================================
+         SECTION: MY LIBRARY
+    ====================================================== -->
+    <div id="section-library" class="section">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">My Library</h1>
+          <p class="page-subtitle" id="libSubtitle">All books</p>
+        </div>
+        <div class="header-actions">
+          <div class="search-wrap">
+            <span class="search-icon">🔍</span>
+            <input
+              class="search-input"
+              id="searchInput"
+              type="text"
+              placeholder="Search by title, author…"
+              oninput="debouncedRenderLibrary()"
+            />
+          </div>
+          <button class="btn btn-primary" onclick="navigate('add-book')">＋ Add</button>
+        </div>
+      </div>
+      <div class="content">
+        <!-- Filter chips — rendered by JS -->
+        <div class="filter-row" id="filterChips"></div>
+        <!-- Book cards grid — rendered by JS -->
+        <div class="books-grid" id="libraryGrid"></div>
+      </div>
+    </div>
+
+    <!-- ======================================================
+         SECTION: ADD BOOK
+    ====================================================== -->
+    <div id="section-add-book" class="section">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Add New Book</h1>
+          <p class="page-subtitle">Expand your collection</p>
+        </div>
+      </div>
+      <div class="content">
+        <div style="max-width:600px;">
+          <div class="form-grid" id="addBookForm">
+
+            <!-- Title -->
+            <div class="form-group full">
+              <label class="form-label">Book Title *</label>
+              <input class="form-control" id="fTitle" type="text" placeholder="e.g. The Great Gatsby" />
+            </div>
+
+            <!-- Author -->
+            <div class="form-group">
+              <label class="form-label">Author *</label>
+              <input class="form-control" id="fAuthor" type="text" placeholder="e.g. F. Scott Fitzgerald" />
+            </div>
+
+            <!-- Year -->
+            <div class="form-group">
+              <label class="form-label">Publication Year</label>
+              <input class="form-control" id="fYear" type="number" placeholder="e.g. 1925" min="1000" max="2100" />
+            </div>
+
+            <!-- Category -->
+            <div class="form-group">
+              <label class="form-label">Category / Genre *</label>
+              <select class="form-control" id="fCategory">
+                <!-- Populated by JS -->
+              </select>
+            </div>
+
+            <!-- Status -->
+            <div class="form-group">
+              <label class="form-label">Status</label>
+              <select class="form-control" id="fStatus">
+                <option value="available">Available</option>
+                <option value="borrowed">Borrowed</option>
+              </select>
+            </div>
+
+            <!-- Borrower (shown when status = borrowed) -->
+            <div class="form-group full" id="borrowerGroup" style="display:none;">
+              <label class="form-label">Borrower Name</label>
+              <input class="form-control" id="fBorrower" type="text" placeholder="Who borrowed this book?" />
+            </div>
+
+            <!-- Borrow Date (shown when status = borrowed) -->
+            <div class="form-group full" id="borrowDateGroup" style="display:none;">
+              <label class="form-label">Date Borrowed</label>
+              <input class="form-control" id="fBorrowDate" type="date" />
+            </div>
+
+            <!-- Cover Colour Picker -->
+            <div class="form-group full">
+              <label class="form-label">Cover Color</label>
+              <div style="display:flex;gap:10px;flex-wrap:wrap;" id="colorPicker">
+                <!-- Rendered by JS -->
+              </div>
+            </div>
+
+          </div><!-- /form-grid -->
+
+          <div class="form-actions">
+            <button class="btn btn-ghost" onclick="clearAddForm()">Clear</button>
+            <button class="btn btn-primary" onclick="submitAddBook()">📚 Add to Library</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================================================
+         SECTION: CATEGORIES
+    ====================================================== -->
+    <div id="section-categories" class="section">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Categories</h1>
+          <p class="page-subtitle">Organise your reading world</p>
+        </div>
+      </div>
+      <div class="content">
+        <!-- Category cards — rendered by JS -->
+        <div class="cats-grid" id="catsGrid"></div>
+
+        <div class="divider"></div>
+
+        <!-- Add custom category form -->
+        <div class="add-cat-form">
+          <h4>Add Custom Category</h4>
+          <div class="add-cat-row">
+            <input class="form-control" id="newCatEmoji" type="text" placeholder="Emoji" style="max-width:80px;" maxlength="2" />
+            <input class="form-control" id="newCatName"  type="text" placeholder="Category name" />
+            <button class="btn btn-primary" onclick="addCategory()">Add</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================================================
+         SECTION: BORROWING HISTORY
+    ====================================================== -->
+    <div id="section-history" class="section">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Borrowing History</h1>
+          <p class="page-subtitle">Track every loan and return</p>
+        </div>
+      </div>
+      <div class="content">
+
+        <!-- Filters -->
+        <div class="history-filters">
+          <div class="search-wrap">
+            <span class="search-icon">🔍</span>
+            <input
+              class="search-input"
+              id="historySearch"
+              type="text"
+              placeholder="Search borrower or book…"
+              oninput="debouncedRenderHistory()"
+            />
+          </div>
+          <select class="form-control" id="historyStatus" style="max-width:160px;" onchange="renderHistory()">
+            <option value="all">All Events</option>
+            <option value="borrowed">Borrowed</option>
+            <option value="returned">Returned</option>
+          </select>
+        </div>
+
+        <!-- History Table -->
+        <div class="history-table-wrap">
+          <table class="history-table">
+            <thead>
+              <tr>
+                <th>Book</th>
+                <th>Borrower</th>
+                <th>Date Borrowed</th>
+                <th>Date Returned</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="historyBody">
+              <!-- Rendered by JS -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Empty state -->
+        <div id="historyEmpty" class="empty-state" style="display:none;">
+          <span class="empty-icon">📋</span>
+          <h3>No History Yet</h3>
+          <p>Borrowing events will appear here once books are marked as borrowed.</p>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ========================================================
+         FOOTER
+    ======================================================== -->
+    <footer>
+      Designed By <span>Shumani Monyai</span>
+    </footer>
+
+  </main>
+</div><!-- /app-shell -->
+
+
+<!-- ============================================================
+     MODAL: EDIT BOOK
+============================================================ -->
+<div class="modal-overlay" id="editModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 class="modal-title">Edit Book</h2>
+      <button class="modal-close" onclick="closeModal('editModal')">✕</button>
+    </div>
+    <div class="form-grid">
+      <input type="hidden" id="eId" />
+      <div class="form-group full">
+        <label class="form-label">Book Title *</label>
+        <input class="form-control" id="eTitle" type="text" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Author *</label>
+        <input class="form-control" id="eAuthor" type="text" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Publication Year</label>
+        <input class="form-control" id="eYear" type="number" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Category</label>
+        <select class="form-control" id="eCategory"></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Status</label>
+        <select class="form-control" id="eStatus">
+          <option value="available">Available</option>
+          <option value="borrowed">Borrowed</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-ghost" onclick="closeModal('editModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveEdit()">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     MODAL: BORROW BOOK
+============================================================ -->
+<div class="modal-overlay" id="borrowModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 class="modal-title" id="borrowModalTitle">Mark as Borrowed</h2>
+      <button class="modal-close" onclick="closeModal('borrowModal')">✕</button>
+    </div>
+    <input type="hidden" id="bId" />
+    <div class="form-group">
+      <label class="form-label">Borrower Name *</label>
+      <input class="form-control" id="bBorrower" type="text" placeholder="Full name of borrower" />
+    </div>
+    <div class="form-group mt-2">
+      <label class="form-label">Date Borrowed *</label>
+      <input class="form-control" id="bDate" type="date" />
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-ghost" onclick="closeModal('borrowModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="confirmBorrow()">Confirm Borrow</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     MODAL: RETURN BOOK
+============================================================ -->
+<div class="modal-overlay" id="returnModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 class="modal-title">Mark as Returned</h2>
+      <button class="modal-close" onclick="closeModal('returnModal')">✕</button>
+    </div>
+    <input type="hidden" id="rId" />
+    <p class="text-sm text-muted" id="returnInfo" style="margin-bottom:16px;"></p>
+    <div class="form-group">
+      <label class="form-label">Date Returned</label>
+      <input class="form-control" id="rDate" type="date" />
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-ghost" onclick="closeModal('returnModal')">Cancel</button>
+      <button class="btn btn-success" onclick="confirmReturn()">✓ Mark Returned</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     MODAL: DELETE CONFIRMATION
+============================================================ -->
+<div class="modal-overlay" id="deleteModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 class="modal-title">Delete Book</h2>
+      <button class="modal-close" onclick="closeModal('deleteModal')">✕</button>
+    </div>
+    <input type="hidden" id="dId" />
+    <p class="text-sm" style="color:var(--text2);">
+      Are you sure you want to delete <strong id="dTitle"></strong>?
+      This action cannot be undone and all borrowing history for this book will be removed.
+    </p>
+    <div class="form-actions">
+      <button class="btn btn-ghost" onclick="closeModal('deleteModal')">Cancel</button>
+      <button class="btn btn-danger" onclick="confirmDelete()">🗑 Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast notification container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- App JavaScript -->
+<script src="app.js"></script>
+
+</body>
+</html>
